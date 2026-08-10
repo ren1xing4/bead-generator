@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拼豆图纸生成器 · 国内通用色号</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #f5f6fa;
+    color: #2d3436;
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    color: #fff;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header h1 { font-size: 22px; font-weight: 600; }
+  header p { font-size: 13px; opacity: .9; }
+  .wrap {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+    flex-wrap: wrap;
+  }
+  .panel {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.06);
+  }
+  .left { width: 320px; flex-shrink: 0; }
+  .right { flex: 1; min-width: 380px; }
+
+  /* 上传区 */
+  .drop {
+    border: 2px dashed #b2bec3;
+    border-radius: 10px;
+    padding: 28px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    color: #636e72;
+  }
+  .drop:hover, .drop.dragover { border-color: #6c5ce7; background: #f7f6ff; }
+  .drop .icon { font-size: 34px; }
+  .drop small { display: block; margin-top: 6px; color: #b2bec3; }
+
+  h3 {
+    font-size: 14px;
+    color: #6c5ce7;
+    margin: 18px 0 10px;
+    border-left: 3px solid #6c5ce7;
+    padding-left: 8px;
+  }
+  h3:first-child { margin-top: 0; }
+
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 13px; margin-bottom: 5px; color: #555; }
+  .field input[type=number] {
+    width: 90px; padding: 7px 9px; border: 1px solid #dfe6e9;
+    border-radius: 6px; font-size: 14px;
+  }
+  .preset { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .preset button {
+    padding: 5px 10px; border: 1px solid #dfe6e9; border-radius: 6px;
+    background: #fff; cursor: pointer; font-size: 12px; color: #555;
+  }
+  .preset button:hover { border-color: #6c5ce7; color: #6c5ce7; }
+  .row { display: flex; gap: 16px; align-items: center; }
+  .row .field { margin-bottom: 0; }
+  .switch { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer; }
+  .switch input { width: 16px; height: 16px; }
+
+  .btn {
+    width: 100%; padding: 12px; border: none; border-radius: 8px;
+    background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+    margin-top: 14px; transition: opacity .2s;
+  }
+  .btn:hover { opacity: .88; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* 结果 */
+  .result-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+  .result-head h2 { font-size: 16px; }
+  .small-btn {
+    padding: 6px 14px; border: 1px solid #6c5ce7; border-radius: 6px;
+    background: #fff; color: #6c5ce7; cursor: pointer; font-size: 13px;
+  }
+  .small-btn:hover { background: #6c5ce7; color: #fff; }
+  .placeholder {
+    border: 2px dashed #dfe6e9; border-radius: 10px; padding: 60px 20px;
+    text-align: center; color: #b2bec3;
+  }
+  #chartBox { overflow: auto; max-height: 75vh; background: #fff; border-radius: 8px; }
+  #chartBox canvas { display: block; }
+
+  /* 用料清单 */
+  .usage { margin-top: 18px; }
+  .usage table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .usage th, .usage td { padding: 6px 10px; border-bottom: 1px solid #eee; text-align: left; }
+  .usage th { background: #f8f7ff; color: #6c5ce7; position: sticky; top: 0; }
+  .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 4px; vertical-align: middle; margin-right: 6px; border: 1px solid #ddd; }
+
+  /* 色号选择器 */
+  #colorPick { margin-top: 14px; border-top: 1px dashed #eee; padding-top: 12px; max-height: 220px; overflow-y: auto; }
+  .pick-item { display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 12px; }
+  .pick-item input { width: 14px; height: 14px; }
+
+  .tip { font-size: 12px; color: #b2bec3; margin-top: 10px; line-height: 1.6; }
+  .stats { font-size: 12px; color: #636e72; margin-top: 8px; }
+  .stats b { color: #6c5ce7; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🧩 拼豆图纸生成器</h1>
+    <p>国内通用色号 · MARD 221 标准色卡（A~M 系列）+ W/K 基础色</p>
+  </div>
+  <div style="font-size:13px;opacity:.9">共 <span id="colorCount">0</span> 个色号 · 图片上传 → 像素化 → 自动配号</div>
+</header>
+
+<div class="wrap">
+  <div class="panel left">
+    <h3>① 上传图片</h3>
+    <div class="drop" id="drop">
+      <div class="icon">🖼️</div>
+      <div>点击选择 或 拖拽图片到这里</div>
+      <small>支持 JPG / PNG / WebP</small>
+      <input type="file" id="fileInput" accept="image/*" style="display:none">
+    </div>
+    <div id="imgInfo" class="stats" style="display:none"></div>
+
+    <h3>② 图纸尺寸（豆数）</h3>
+    <div class="preset">
+      <button onclick="setPreset(29,29)">29×29</button>
+      <button onclick="setPreset(39,39)">39×39</button>
+      <button onclick="setPreset(50,50)">50×50</button>
+      <button onclick="setPreset(60,60)">60×60</button>
+      <button onclick="setPreset(29,49)">29×49</button>
+      <button onclick="setPreset(50,75)">50×75</button>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>宽度（颗）</label>
+        <input type="number" id="width" value="50" min="1" max="200">
+      </div>
+      <div class="field">
+        <label>高度（颗）</label>
+        <input type="number" id="height" value="50" min="1" max="200">
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px;justify-content:space-between">
+      <label class="switch" title="开启后，改宽度/高度时另一项会自动按原图比例联动">
+        <input type="checkbox" id="lockAspect" checked> 🔒 锁定原图比例
+      </label>
+      <button class="small-btn" onclick="applyAspect()" title="以当前宽度为基准，按原图比例重算高度">🔄 按比例重算</button>
+    </div>
+    <div id="aspectInfo" class="stats" style="display:none"></div>
+    <div class="field" style="margin-top:10px">
+      <label>单元格大小（px，越大图越清晰）</label>
+      <input type="number" id="cellSize" value="36" min="10" max="80">
+    </div>
+
+    <h3>③ 图纸选项</h3>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label class="switch"><input type="checkbox" id="showLabel" checked> 格子内显示色号</label>
+      <label class="switch"><input type="checkbox" id="showBorder" checked> 显示网格线</label>
+      <label class="switch"><input type="checkbox" id="useAvg" checked> 按像素平均取色（关闭=取中心像素）</label>
+      <label class="switch"><input type="checkbox" id="limitColors" checked> 限制用色数（减少杂色）</label>
+      <div id="maxColorsWrap" style="padding-left:24px">
+        <label style="font-size:12px;color:#555">最大用色：<b id="maxColorsVal">16</b> 种</label>
+        <input type="range" id="maxColors" min="2" max="40" value="16" style="width:100%">
+      </div>
+      <label class="switch"><input type="checkbox" id="denoise" checked> 去除孤立杂点（同化周围主色）</label>
+      <label class="switch" style="align-items:center"><input type="checkbox" id="showGuide" checked> 参考线（每
+        <input type="number" id="guideStep" value="10" min="5" max="50" style="width:55px;padding:3px;border:1px solid #dfe6e9;border-radius:4px;font-size:12px;text-align:center"> 格一条）
+      </label>
+    </div>
+
+    <h3>④ 生成</h3>
+    <button class="btn" id="genBtn" disabled>生成拼豆图纸</button>
+
+    <div class="tip">
+      💡 提示：色号为 MARD 221 标准色卡（韩国 MARD 品牌，国内拼豆圈通用字母编号体系 A=黄 B=绿 C=蓝 D=紫 E=粉 F=红 G=棕 H=白灰黑 M=灰绿）。
+      W/K 为附加的纯白/纯黑基础色。如果使用其他品牌（Hama/Perler/Artkal）可后续扩充映射表。
+    </div>
+  </div>
+
+  <div class="panel right">
+    <div class="result-head">
+      <h2>📋 生成结果</h2>
+      <div>
+        <button class="small-btn" id="downloadBtn" style="display:none">⬇ 下载图纸 PNG</button>
+        <button class="small-btn" id="downloadUsage" style="display:none" style="margin-left:8px">⬇ 用料清单 CSV</button>
+      </div>
+    </div>
+    <div id="chartBox">
+      <div class="placeholder" id="placeholder">上传图片并点击「生成拼豆图纸」后，这里会显示图纸</div>
+    </div>
+    <div id="editBox" style="display:none;margin-top:14px;border-top:1px dashed #eee;padding-top:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+        <h3 style="margin:0">🎨 编辑色号</h3>
+        <button class="small-btn" onclick="resetSelected()">↺ 恢复自动匹配</button>
+      </div>
+      <div id="editInfo" style="font-size:12px;color:#636e72;margin-bottom:8px">
+        点击图纸上的格子选中，再点下面的色块即可替换色号；再次点击已选中的格子可取消选中。
+      </div>
+      <div id="colorPicker" style="max-height:300px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:4px"></div>
+    </div>
+    <div class="stats" id="statsBox"></div>
+
+    <div class="usage" id="usageBox" style="display:none">
+      <h3>🧮 色号用料清单（按数量排序）</h3>
+      <div style="max-height:280px;overflow-y:auto">
+        <table id="usageTable">
+          <thead><tr><th>色号</th><th>颜色</th><th>颗数</th><th>占比</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="color-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
